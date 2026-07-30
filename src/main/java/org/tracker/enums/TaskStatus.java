@@ -1,4 +1,4 @@
-package org.tracker;
+package org.tracker.enums;
 
 public enum TaskStatus {
     TODO,
