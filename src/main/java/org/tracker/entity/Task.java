@@ -1,6 +1,8 @@
-package org.tracker;
+package org.tracker.entity;
 
 import lombok.Data;
+import org.tracker.enums.TaskPriority;
+import org.tracker.enums.TaskStatus;
 
 import java.time.LocalDateTime;
 
