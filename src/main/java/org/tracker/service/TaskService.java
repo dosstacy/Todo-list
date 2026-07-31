@@ -10,6 +10,7 @@ import org.tracker.repository.InMemoryTaskRepository;
 
 import java.time.LocalDateTime;
 import java.util.Map;
+import java.util.stream.Stream;
 
 public class TaskService {
     private final InMemoryTaskRepository inMemoryTaskRepository;
@@ -30,7 +31,7 @@ public class TaskService {
                 priority == null ? TaskPriority.NONE : priority,
                 dueDate
         );
-        newTask.setOverdue(newTask.isTaskOverdue());
+        newTask.checkIfTaskIsOverdue(newTask);
 
         inMemoryTaskRepository.createTask(newTask);
     }
@@ -104,8 +105,15 @@ public class TaskService {
 
         inMemoryTaskRepository.deleteTask(id);
     }
-//    public void checkIfTaskIsOverdue(Long id); - get, check, set
-    //void changeTaskStatus(Long id, TaskStatus status);
 
+    public Stream<Task> getTasksFilteredByStatusOrPriority(TaskStatus status, TaskPriority priority) {
+        return inMemoryTaskRepository.getTasksFilteredByStatusOrPriority(status, priority);
+    }
 
+    public Stream<Task> getTasksFilteredByPriorityAndCreationDate(TaskPriority priority, LocalDateTime date) {
+        if (priority == null || date == null) {
+            throw new IllegalArgumentException("Can't to apply this filter, one of the parameters is null");
+        }
+        return inMemoryTaskRepository.getTasksFilteredByPriorityAndCreationDate(priority, date);
+    }
 }
