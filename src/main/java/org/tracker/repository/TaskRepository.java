@@ -6,12 +6,14 @@ import org.tracker.enums.TaskStatus;
 
 import java.time.LocalDateTime;
 import java.util.Map;
+import java.util.stream.Stream;
 
 public interface TaskRepository {
     void createTask(Task task);
-    Task getStatusById(Long id);
+    void saveTask(Long id, Task task);
+    Task getTaskById(Long id);
     Map<Long, Task> getAllTasks();
     void deleteTask(Long id);
-    Map<Long, Task> getTasksFilteredByStatusOrPriority(TaskStatus status, TaskPriority priority);
-    Map<Long, Task> getTasksFilteredByPriorityAndCreationDate(TaskPriority priority, LocalDateTime date);
+    Stream<Task> getTasksFilteredByStatusOrPriority(TaskStatus status, TaskPriority priority);
+    Stream<Task> getTasksFilteredByPriorityAndCreationDate(TaskPriority priority, LocalDateTime date);
 }
