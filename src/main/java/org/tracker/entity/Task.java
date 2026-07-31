@@ -16,14 +16,13 @@ public class Task {
     private LocalDateTime dueDate;
     private boolean isOverdue; //додати логіку
 
-    public Task (String title, String description, TaskPriority priority, LocalDateTime dueDate) {
+    public Task (String title, String description, TaskStatus status, TaskPriority priority, LocalDateTime dueDate) {
         this.title = title;
         this.description = description;
-        this.status = TaskStatus.TODO;
+        this.status = status;
         this.priority = priority;
         this.createdAt = LocalDateTime.now();
         this.dueDate = dueDate;
-        this.isOverdue = isTaskOverdue();
     }
 
     public boolean isTaskOverdue () {
