@@ -14,7 +14,7 @@ public class Task {
     private TaskPriority priority;
     private LocalDateTime createdAt;
     private LocalDateTime dueDate;
-    private boolean isOverdue; //додати логіку
+    private boolean isOverdue;
 
     public Task (String title, String description, TaskStatus status, TaskPriority priority, LocalDateTime dueDate) {
         this.title = title;
@@ -25,7 +25,9 @@ public class Task {
         this.dueDate = dueDate;
     }
 
-    public boolean isTaskOverdue () {
-        return !this.dueDate.isBefore(LocalDateTime.now());
+    public void checkIfTaskIsOverdue(Task task) {
+        if (task.getStatus() != TaskStatus.DONE && task.getDueDate().isAfter(LocalDateTime.now())) {
+            task.setOverdue(true);
+        }
     }
 }
