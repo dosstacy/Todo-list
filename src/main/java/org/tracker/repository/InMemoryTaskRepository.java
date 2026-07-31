@@ -5,10 +5,12 @@ import org.tracker.enums.TaskPriority;
 import org.tracker.enums.TaskStatus;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Stream;
 
-public class InMemoryTaskRepository implements TaskRepository{
+public class InMemoryTaskRepository implements TaskRepository {
     private final Map<Long, Task> tasks = new HashMap<>();
     private Long taskCounter = 1L;
 
@@ -19,7 +21,12 @@ public class InMemoryTaskRepository implements TaskRepository{
     }
 
     @Override
-    public Task getStatusById(Long id) {
+    public void saveTask(Long id, Task task) {
+        tasks.put(id, task);
+    }
+
+    @Override
+    public Task getTaskById(Long id) {
         return tasks.get(id);
     }
 
@@ -35,13 +42,17 @@ public class InMemoryTaskRepository implements TaskRepository{
     }
 
     @Override
-    public Map<Long, Task> getTasksFilteredByStatusOrPriority(TaskStatus status, TaskPriority priority) { //??
-        return tasks.values().stream().filter(task -> task.getStatus() == status && task.getPriority() == priority);
+    public Stream<Task> getTasksFilteredByStatusOrPriority(TaskStatus status, TaskPriority priority) { //??
+        return tasks.values().stream().filter(task ->
+                (status == null && task.getPriority() == priority) ||
+                        (task.getStatus() == status && priority == null) ||
+                        (task.getStatus() == status && task.getPriority() == priority)
+        );
     }
 
     @Override
-    public Map<Long, Task> getTasksFilteredByPriorityAndCreationDate(TaskPriority priority, LocalDateTime date) {
-        tasks.values().stream().filter(task -> task.getPriority() == priority && task.getCreatedAt().isEqual(date));
-        return null;
+    public Stream<Task> getTasksFilteredByPriorityAndCreationDate(TaskPriority priority, LocalDateTime date) {
+        Stream<Task> taskStream = tasks.values().stream().filter(task -> task.getPriority() == priority && task.getCreatedAt().isEqual(date));
+        return taskStream.sorted(Comparator.comparing(Task::getPriority).thenComparing(Task::getCreatedAt));
     }
 }

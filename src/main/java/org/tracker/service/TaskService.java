@@ -2,23 +2,108 @@ package org.tracker.service;
 
 import org.tracker.entity.Task;
 import org.tracker.enums.TaskPriority;
+import org.tracker.enums.TaskStatus;
+import org.tracker.exception.CannotDeleteInProgressTaskException;
+import org.tracker.exception.InvalidStatusTransitionException;
+import org.tracker.exception.TaskNotFoundException;
+import org.tracker.repository.InMemoryTaskRepository;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
-
-//дата буде задаватися рядком, а переводитися в дату чи як??
 public class TaskService {
+    private final InMemoryTaskRepository inMemoryTaskRepository;
 
-    public Task createTask (String title, String description, TaskPriority priority, String dueDate) throws Exception {
+    public TaskService(InMemoryTaskRepository inMemoryTaskRepository) {
+        this.inMemoryTaskRepository = inMemoryTaskRepository;
+    }
+
+    public void createTask (String title, String description, TaskStatus status, TaskPriority priority, LocalDateTime dueDate) {
         if (title == null || title.trim().isEmpty()) {
-            throw new Exception("Please provide a title");
+            throw new IllegalArgumentException("Title can't be null or empty");
         }
-        Task task = new Task(title, description, priority, LocalDateTime.of(2021, 4, 5, 8, 33));
+
+        Task newTask = new Task(
+                title,
+                description,
+                status == null ? TaskStatus.TODO : status,
+                priority == null ? TaskPriority.NONE : priority,
+                dueDate
+        );
+        newTask.setOverdue(newTask.isTaskOverdue());
+
+        inMemoryTaskRepository.createTask(newTask);
+    }
+
+    public void editTask(Long id, String title, String description, TaskStatus status, TaskPriority priority, LocalDateTime dueDate) {
+        if (id == null) {
+            throw new IllegalArgumentException("ID can't be null");
+        }
+        Task taskToEdit = inMemoryTaskRepository.getTaskById(id);
+
+        if (taskToEdit == null) {
+            throw new TaskNotFoundException("No task found with this ID");
+        }
+
+        if (title == null || title.trim().isEmpty()) {
+            throw new IllegalArgumentException("Title can't be null or empty");
+        } else {
+            taskToEdit.setTitle(title);
+        }
+
+        if (description != null && !description.trim().isEmpty()) {
+            taskToEdit.setDescription(description);
+        }
+
+        if (taskToEdit.getStatus() == TaskStatus.DONE && status == TaskStatus.TODO) {
+            throw new InvalidStatusTransitionException("Cannot transit status from DONE to TODO. Please transit it first to the IN_PROGRESS status.");
+        } else if (taskToEdit.getStatus() == TaskStatus.TODO && status == TaskStatus.DONE) {
+            throw new InvalidStatusTransitionException("Cannot transit status from TODO to DONE. Please transit it first to the IN_PROGRESS status.");
+        } else {
+            taskToEdit.setStatus(status);
+        }
+
+        if (priority != null) {
+            taskToEdit.setPriority(priority);
+        }
+
+        taskToEdit.setDueDate(dueDate);
+
+        inMemoryTaskRepository.saveTask(id, taskToEdit);
+    }
+
+    public Task getTaskById (Long id) {
+        if (id == null) {
+            throw new IllegalArgumentException("ID can't be null");
+        }
+
+        Task task = inMemoryTaskRepository.getTaskById(id);
+        if (task == null) {
+            throw new TaskNotFoundException("There is no task with this ID");
+        }
         return task;
     }
 
-//    Map<Long, Task> getTasksFilteredByStatusOnlyOrWithPriority();
-//    Map<Long, Task> getTasksFilteredByPriorityAndCreationDate();
+    public Map<Long, Task> getAllTasks () {
+        return inMemoryTaskRepository.getAllTasks();
+    }
+
+    public void deleteTask(Long id) {
+        if (id == null) {
+            throw new IllegalArgumentException("ID can't be null");
+        }
+
+        Task task = inMemoryTaskRepository.getTaskById(id);
+        if (task == null) {
+            throw new TaskNotFoundException("There is no task with this ID");
+        }
+
+        if(task.getStatus() == TaskStatus.IN_PROGRESS) {
+            throw new CannotDeleteInProgressTaskException("Can't delete task with status IN_PROGRESS");
+        }
+
+        inMemoryTaskRepository.deleteTask(id);
+    }
 //    public void checkIfTaskIsOverdue(Long id); - get, check, set
     //void changeTaskStatus(Long id, TaskStatus status);
 
